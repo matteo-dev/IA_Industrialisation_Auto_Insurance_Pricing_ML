@@ -16,33 +16,39 @@ jobs:
     # Check out the repository under $GITHUB_WORKSPACE
     - name: Code Checkout
       uses: actions/checkout@v4
-      
+
     # Set up uv for ultra-fast dependency resolution and installation
     - name: Install uv
       uses: astral-sh/setup-uv@v4
       with:
         enable-cache: true
-      
-    # Set up the specified Python environment
+
+    # Set up Python from .python-version (same version as the Dockerfile)
     - name: Python Setup
-      uses: actions/setup-python@v5 
+      uses: actions/setup-python@v5
       with:
-        python-version: '3.14' 
-        
-    # Install project requirements and test utilities using uv
+        python-version-file: '.python-version'
+
+    # Install the exact versions locked in uv.lock, test and quality tools included (dev group)
     - name: Dependencies Installation
-      run: |
-        uv venv
-        uv pip install -r requirements.txt
-        
-    # Run code check (linting, formatting, or custom check script)
-    - name: Code Check
+      run: uv sync --frozen
+
+    # Lint (Ruff): errors, import order, modern syntax, likely bugs
+    - name: Lint
+      run: uv run ruff check .
+
+    # Formatting (Ruff): the code must already be formatted
+    - name: Format Check
+      run: uv run ruff format --check .
+
+    # Static type check
+    - name: Type Check
       run: uv run ty check
-        
+
     # Run the test suite using pytest via uv
     - name: Tests Execution
       run: uv run pytest tests/ -v
-      
+
     # Verify that the Dockerfile builds successfully
     - name: Docker Build Verification
       run: docker build -t api-tarification-auto:latest .

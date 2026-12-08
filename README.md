@@ -5,24 +5,25 @@
 Ce dépôt contient le projet complet d'industrialisation algorithmique (MLOps) réalisé dans le cadre du cours d'Industrialisation IA du Master 2 Fintech de CY Tech. Il vise à transformer un script monolithique d'entraînement de modèles (Machine Learning & Actuariat) en une API REST robuste, testée et prête pour la production.
 
 ## Stack Technique & Infrastructure
-* **Langage & Environnement :** Python 3.12, `uv` (gestionnaire ultra-rapide de paquets et d'environnements)
+* **Langage & Environnement :** Python 3.14 (même version en local, dans la CI et dans Docker), `uv` (gestionnaire ultra-rapide de paquets et d'environnements ; versions figées dans `uv.lock`)
 * **Framework API :** FastAPI, Uvicorn, Pydantic (validation stricte des schémas de données)
 * **Machine Learning :** Scikit-Learn, XGBoost, Optuna, Joblib
-* **Qualité & Tests :** Pytest, HTTPX (TestClient)
+* **Qualité & Tests :** Pytest, HTTPX (TestClient), Ruff (lint et formatage), ty (vérification des types)
 * **DevOps & CI/CD :** Docker, GitHub Actions (CI pipeline), Render (Déploiement Continu)
 
 ## Architecture du Projet
 Le projet sépare strictement la phase de recherche/entraînement de l'environnement d'inférence en production :
 
 * `app/` : Code source de l'API en production.
-  * `main.py` : Application FastAPI, définition des routes et schémas Pydantic.
+  * `main.py` : Application FastAPI, documentation Swagger et définition des routes.
+  * `schemas.py` : Schémas Pydantic, contrat d'entrée `ContractInput` (types, valeurs autorisées, bornes, règles du 2e conducteur) et réponses.
   * `inference.py` : Chargement des modèles en mémoire (Singleton) et logique de prédiction.
   * `processing.py` : Feature engineering unitaire et déterministe pour les payloads JSON.
 * `models_export/` : Artefacts des modèles sérialisés (`.joblib`). Contient les préprocesseurs, les modèles Ridge/XGBoost et les poids de blending. *(Note : exceptionnellement versionnés sur Git pour les besoins académiques du déploiement cloud).*
 * `tests/` : Suite de tests automatisés (`pytest`) validant la cohérence mathématique, le contrat d'API et la gestion des erreurs HTTP 422.
 * `training/` : Scripts de recherche originaux en Data Science (`step_final.py`). Intègre la logique actuarielle avancée (Capping, Blending, correction de Duan).
 * `render.yaml` : Configuration du déploiement Render (Blueprint).
-* `.github/workflows/` : Configuration de l'Intégration Continue (CI) pour installer les dépendances, exécuter les tests et tester le build Docker à chaque `push`.
+* `.github/workflows/` : Configuration de l'Intégration Continue (CI) pour installer les dépendances depuis `uv.lock`, vérifier le code (Ruff, ty), exécuter les tests et tester le build Docker à chaque `push` et à chaque pull request.
 
 ## Logique Actuarielle & Machine Learning
 L'API calcule la **prime pure** d'un contrat d'assurance automobile de façon unitaire, en respectant scrupuleusement la formule académique : `premium = frequency * amount`.
@@ -80,7 +81,7 @@ Les bornes sont plus larges que les valeurs observées : les 100 000 contrats de
 **Règles de validation (erreur 422, jamais 500)** : champ manquant, mauvais type (`"30"` ou `true` pour un nombre, `30.7` pour un entier), catégorie inconnue (`"X"` pour le sexe), valeur hors bornes, corps vide ou JSON invalide, deuxième conducteur incohérent (`conducteur2 = "No"` avec un âge). Un entier envoyé sous forme décimale exacte (`10.0`) est accepté, car pandas exporte ainsi les colonnes qui contiennent des valeurs manquantes.
 
 ## Tests
-`tests/test_api.py` contient environ 380 tests, en 8 parties :
+`tests/test_api.py` contient 377 tests, en 8 parties :
 1. **Monitoring** : `/health`, méthodes HTTP interdites (405), route inconnue (404).
 2. **Swagger** : `/docs` et `/openapi.json`, valeurs autorisées documentées, description de chaque champ, exemple valide.
 3. **Contrat d'API** : clés exactes, nombres JSON positifs, fréquence entre 0 et 1, `premium = frequency * amount`, cohérence entre `/predict` et les deux autres routes, déterminisme.
@@ -105,9 +106,12 @@ uv run uvicorn app.main:app --reload
 ```
 L'interface Swagger sera disponible sur : `http://127.0.0.1:8000/docs`
 
-**3. Exécuter la suite de tests automatisés**
+**3. Exécuter la suite de tests et les contrôles de qualité**
 ```bash
 uv run pytest tests/
+uv run ruff check .          # lint
+uv run ruff format --check . # formatage (uv run ruff format . pour corriger)
+uv run ty check              # types
 ```
 
 **4. Construire et lancer via Docker (Mode Production)**
@@ -136,24 +140,25 @@ Ce projet est configuré pour un déploiement continu sur **Render**. Chaque `pu
 This repository contains the end-to-end algorithmic industrialization (MLOps) project developed for the **AI Industrialization course (M2 Fintech, CY Tech)**. The objective is to transform a monolithic machine learning and actuarial training script into a robust, fully tested, and production-ready REST API.
 
 ## Tech Stack & Infrastructure
-* **Language & Environment:** Python 3.12, `uv` (Fast Python package and project manager)
+* **Language & Environment:** Python 3.14 (same version locally, in the CI and in Docker), `uv` (Fast Python package and project manager; versions locked in `uv.lock`)
 * **API Framework:** FastAPI, Uvicorn, Pydantic (Strict schema validation)
 * **Machine Learning:** Scikit-Learn, XGBoost, Optuna, Joblib
-* **Quality & Testing:** Pytest, HTTPX (TestClient)
+* **Quality & Testing:** Pytest, HTTPX (TestClient), Ruff (lint and formatting), ty (type checking)
 * **DevOps & CI/CD:** Docker, GitHub Actions (CI pipeline), Render (CD deployment)
 
 ## Project Architecture
 The project strictly separates the research/training phase from the production inference environment:
 
 * `app/`: Production API source code.
-  * `main.py`: FastAPI application, route definitions, and Pydantic schemas.
+  * `main.py`: FastAPI application, Swagger documentation, and route definitions.
+  * `schemas.py`: Pydantic schemas, input contract `ContractInput` (types, allowed values, bounds, second-driver rules) and responses.
   * `inference.py`: Singleton model loading and prediction logic.
   * `processing.py`: Unitary, deterministic feature engineering for incoming JSON payloads.
 * `models_export/`: Serialized model artifacts (`.joblib`). Contains fitted preprocessors, Ridge/XGBoost models, and blending weights. *(Note: Tracked via Git for academic deployment purposes).*
 * `tests/`: Automated test suite (`pytest`) validating mathematical coherence, API contracts, and HTTP 422 error handling.
 * `training/`: Original data science research scripts (`step_final.py`). Features advanced Actuarial/ML logic (capping, blending, Duan's correction).
 * `render.yaml`: Render deployment configuration (Blueprint).
-* `.github/workflows/`: Continuous Integration (CI) configuration to automatically install dependencies, run tests, and build the Docker image on every push.
+* `.github/workflows/`: Continuous Integration (CI) configuration to install dependencies from `uv.lock`, check the code (Ruff, ty), run tests, and build the Docker image on every push and pull request.
 
 ## Actuarial & Machine Learning Logic
 The API calculates the **pure premium** of an auto insurance contract on a unitary basis, strictly following the academic contract: `premium = frequency * amount`.
@@ -211,7 +216,7 @@ Bounds are wider than the observed values: all 100,000 contracts of `train.csv` 
 **Validation rules (error 422, never 500)**: missing field, wrong type (`"30"` or `true` for a number, `30.7` for an integer), unknown category (`"X"` for sex), out-of-range value, empty body or invalid JSON, inconsistent second driver (`conducteur2 = "No"` with an age). An integer sent as an exact decimal (`10.0`) is accepted, because pandas exports columns containing missing values this way.
 
 ## Tests
-`tests/test_api.py` contains about 380 tests in 8 parts: monitoring, Swagger documentation, API contract (exact keys, JSON numbers, `premium = frequency * amount`, determinism), nullable fields and domain conventions, vehicle brands, invalid inputs (always 422), robustness on 200 random contracts, and unit tests of `processing` / `inference` (same encoding as in training, regression test on the coursework example).
+`tests/test_api.py` contains 377 tests in 8 parts: monitoring, Swagger documentation, API contract (exact keys, JSON numbers, `premium = frequency * amount`, determinism), nullable fields and domain conventions, vehicle brands, invalid inputs (always 422), robustness on 200 random contracts, and unit tests of `processing` / `inference` (same encoding as in training, regression test on the coursework example).
 
 ## Local Deployment
 
@@ -228,9 +233,12 @@ uv run uvicorn app.main:app --reload
 ```
 Access the Swagger UI at: `http://127.0.0.1:8000/docs`
 
-**3. Run the automated test suite**
+**3. Run the test suite and the quality checks**
 ```bash
 uv run pytest tests/
+uv run ruff check .          # lint
+uv run ruff format --check . # formatting (uv run ruff format . to fix)
+uv run ty check              # types
 ```
 
 **4. Build and run with Docker (Production mode)**

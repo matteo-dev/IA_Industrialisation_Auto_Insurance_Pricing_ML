@@ -1,19 +1,17 @@
 [project]
 name = "api-tarification-auto"
 version = "0.1.0"
-description = "Add your description here"
+description = "REST API for auto insurance pricing: claim frequency, claim amount and pure premium"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
     "fastapi>=0.161.1",
-    "httpx>=0.28.1",
     "joblib>=1.6.0",
     "matplotlib>=3.11.2",
     "numpy>=2.5.4",
     "optuna>=5.0.0",
     "pandas>=3.1.0",
     "pydantic>=2.14.1",
-    "pytest>=9.1.1",
     "scikit-learn>=1.9.1",
     "seaborn>=0.13.2",
     "shap>=0.54.1",
@@ -23,5 +21,18 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "httpx==0.28.1",
+    "pytest==9.1.1",
+    "ruff==0.17.6",
     "ty>=0.0.102",
 ]
+
+[tool.ruff]
+target-version = "py314"
+line-length = 120
+
+[tool.ruff.lint]
+# E/W: pycodestyle, F: pyflakes, I: import order, UP: modern syntax, B: likely bugs
+select = ["E", "W", "F", "I", "UP", "B"]
+# Long strings (descriptions, docstrings) are allowed; the formatter handles code layout
+ignore = ["E501"]

@@ -1,9 +1,15 @@
-# Use an official, minimal Python image (slim)
-FROM python:3.12-slim
+# Use an official, minimal Python image (slim), same version as .python-version and the CI
+FROM python:3.14-slim
+
+# uv binary (same tool as in local development and in the CI)
+COPY --from=ghcr.io/astral-sh/uv:0.9.26 /uv /usr/local/bin/uv
 
 # Disable bytecode caching and force unbuffered logging
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
+# Use the Python of the image (no download) and copy packages instead of linking them
+ENV UV_PYTHON_DOWNLOADS=never
+ENV UV_LINK_MODE=copy
 
 # Create a non-root user for security purposes
 RUN adduser --disabled-password --gecos '' api-user
@@ -11,9 +17,10 @@ RUN adduser --disabled-password --gecos '' api-user
 # Set working directory
 WORKDIR /home/api-user/projet
 
-# Copy and install dependencies
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# Install the exact versions locked in uv.lock (production dependencies only, no test tools)
+COPY pyproject.toml uv.lock .python-version ./
+RUN uv sync --frozen --no-dev --no-install-project --no-cache
+ENV PATH="/home/api-user/projet/.venv/bin:$PATH"
 
 # Copy source code and models (only required elements in production)
 COPY app/ ./app/
