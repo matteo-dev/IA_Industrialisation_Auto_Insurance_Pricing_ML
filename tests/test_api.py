@@ -107,6 +107,14 @@ def test_openapi_schema_lists_the_four_routes():
     for route in PREDICTION_ROUTES:
         assert "post" in paths[route]
 
+# Test that the API description renders as formatted Markdown
+def test_openapi_description_is_not_a_code_block():
+    """The description starts at column 0: Markdown would show 4-space indented text as raw code."""
+    description = client.get("/openapi.json").json()["info"]["description"]
+    assert description.startswith("**Production-ready REST API**")
+    assert "\n### Modeling:" in description
+    assert "\n    ###" not in description
+
 # Test that categorical fields are documented as enums
 @pytest.mark.parametrize("field, values", [
     ("sex_conducteur1", {"M", "F"}),

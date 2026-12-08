@@ -5,6 +5,7 @@ from fastapi import FastAPI # Core library to build the REST API
 from pydantic import BaseModel, ConfigDict, Field, model_validator # Library for strict input data validation
 from pydantic.config import JsonDict
 from typing import Literal, Optional
+import inspect # cleandoc removes the code indentation from the Swagger description
 import uvicorn # Library to run the ASGI server (Uvicorn)
 
 # Import inference functions from local module
@@ -25,7 +26,8 @@ tags_metadata = [
 
 app = FastAPI(
     title=" API Tarification Auto - M2 Fintech",
-    description="""
+    # Without cleandoc, the 4-space indentation makes Markdown render the text as a code block
+    description=inspect.cleandoc("""
     **Production-ready REST API** for auto insurance contract pricing.
 
     ### Modeling:
@@ -46,7 +48,7 @@ app = FastAPI(
     ### Errors:
     Any invalid input (missing field, wrong type, unknown category, out-of-range value,
     inconsistent second driver, empty body) returns **HTTP 422**, never 500.
-    """,
+    """),
     version="1.1.0",
     openapi_tags=tags_metadata,
     swagger_ui_parameters={"syntaxHighlight.theme": "monokai"}
